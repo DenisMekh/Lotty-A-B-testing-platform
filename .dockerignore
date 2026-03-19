@@ -1,0 +1,32 @@
+# Git
+.git
+.gitignore
+
+# IDE
+.idea
+.vscode
+
+# Docs and scripts (not needed for build)
+*.md
+!README.md
+scripts/
+
+# Env (secrets — pass via docker compose)
+.env
+.env.*
+
+# Build artifacts
+bin/
+build/
+dist/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+monitoring/
+demo-prep/
+

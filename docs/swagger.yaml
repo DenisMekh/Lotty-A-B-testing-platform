@@ -1,0 +1,2302 @@
+basePath: /api/v1
+tags:
+  - name: Система
+    description: Проверка живости и готовности
+  - name: Пользователи
+    description: Управление пользователями
+  - name: Фича-флаги
+    description: Feature flags
+  - name: Эксперименты
+    description: Эксперименты A/B
+  - name: Аппруверы
+    description: Группы аппруверов
+  - name: Решения
+    description: Decide API
+  - name: Типы событий
+    description: Каталог типов событий
+  - name: События
+    description: Отправка событий
+  - name: Безопасность
+    description: Guardrails
+  - name: Отчёты
+    description: Отчёты по экспериментам
+  - name: Метрики
+    description: Каталог метрик
+  - name: Выводы
+    description: Библиотека выводов
+definitions:
+  domain.ApproverGroup:
+    properties:
+      approver_ids:
+        items:
+          type: string
+        type: array
+      created_at:
+        type: string
+      experimenter_id:
+        type: string
+      id:
+        type: string
+      min_approvals:
+        type: integer
+    type: object
+  domain.AuditEntry:
+    properties:
+      action:
+        type: string
+      actor_id:
+        type: string
+      created_at:
+        type: string
+      details:
+        additionalProperties: true
+        type: object
+      entity_id:
+        type: string
+      entity_type:
+        type: string
+      id:
+        type: string
+    type: object
+  domain.ConclusionType:
+    enum:
+    - rollout_winner
+    - rollback
+    - no_effect
+    type: string
+    x-enum-varnames:
+    - ConclusionRolloutWinner
+    - ConclusionRollback
+    - ConclusionNoEffect
+  domain.EventBatchRequest:
+    properties:
+      events:
+        items:
+          $ref: '#/definitions/domain.IncomingEvent'
+        type: array
+    type: object
+  domain.EventBatchResult:
+    properties:
+      duplicates:
+        type: integer
+      invalid:
+        items:
+          $ref: '#/definitions/domain.InvalidEventResult'
+        type: array
+      processed:
+        type: integer
+      rejected:
+        type: integer
+    type: object
+  domain.EventType:
+    properties:
+      archived:
+        type: boolean
+      created_at:
+        type: string
+      description:
+        type: string
+      display_name:
+        type: string
+      field_validations:
+        additionalProperties:
+          $ref: '#/definitions/domain.FieldValidation'
+        type: object
+      id:
+        type: string
+      is_exposure:
+        type: boolean
+      name:
+        type: string
+      required_fields:
+        items:
+          type: string
+        type: array
+      requires_exposure:
+        type: boolean
+      updated_at:
+        type: string
+    type: object
+  domain.Experiment:
+    properties:
+      audience_percentage:
+        type: number
+      completed_at:
+        type: string
+      conclusion_comment:
+        type: string
+      conclusion_type:
+        $ref: '#/definitions/domain.ConclusionType'
+      config_version:
+        type: integer
+      created_at:
+        type: string
+      description:
+        type: string
+      flag_key:
+        type: string
+      guardrail_rollback:
+        type: boolean
+      hypothesis:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      owner_id:
+        type: string
+      paused_by_guardrail:
+        type: boolean
+      started_at:
+        type: string
+      status:
+        $ref: '#/definitions/domain.ExperimentStatus'
+      targeting_rules:
+        $ref: '#/definitions/domain.TargetingRule'
+      updated_at:
+        type: string
+      variants:
+        items:
+          $ref: '#/definitions/domain.Variant'
+        type: array
+      winner_variant_id:
+        type: string
+    type: object
+  domain.ExperimentReport:
+    properties:
+      experiment_id:
+        type: string
+      experiment_name:
+        type: string
+      period:
+        $ref: '#/definitions/domain.ReportPeriod'
+      variants:
+        items:
+          $ref: '#/definitions/domain.VariantReport'
+        type: array
+    type: object
+  domain.ExperimentStatus:
+    enum:
+    - draft
+    - in_review
+    - approved
+    - running
+    - paused
+    - completed
+    - archived
+    - rejected
+    type: string
+    x-enum-varnames:
+    - StatusDraft
+    - StatusInReview
+    - StatusApproved
+    - StatusRunning
+    - StatusPaused
+    - StatusCompleted
+    - StatusArchived
+    - StatusRejected
+  domain.FeatureFlag:
+    properties:
+      created_at:
+        type: string
+      default_value: {}
+      description:
+        type: string
+      id:
+        type: string
+      key:
+        type: string
+      updated_at:
+        type: string
+      value_type:
+        $ref: '#/definitions/domain.ValueType'
+    type: object
+  domain.FieldValidation:
+    properties:
+      type:
+        type: string
+    type: object
+  domain.GuardrailAction:
+    enum:
+    - pause
+    - rollback
+    type: string
+    x-enum-varnames:
+    - GuardrailActionPause
+    - GuardrailActionRollback
+  domain.GuardrailRule:
+    properties:
+      action:
+        $ref: '#/definitions/domain.GuardrailAction'
+      created_at:
+        type: string
+      experiment_id:
+        type: string
+      id:
+        type: string
+      metric_key:
+        type: string
+      threshold:
+        type: number
+      window_minutes:
+        type: integer
+    type: object
+  domain.GuardrailTrigger:
+    properties:
+      action_taken:
+        $ref: '#/definitions/domain.GuardrailAction'
+      actual_value:
+        type: number
+      experiment_id:
+        type: string
+      guardrail_rule_id:
+        type: string
+      id:
+        type: string
+      metric_key:
+        type: string
+      threshold:
+        type: number
+      triggered_at:
+        type: string
+      window_minutes:
+        type: integer
+    type: object
+  domain.IncomingEvent:
+    properties:
+      decision_id:
+        type: string
+      event_timestamp:
+        type: string
+      event_type:
+        type: string
+      id:
+        type: string
+      properties:
+        additionalProperties: true
+        type: object
+      subject_id:
+        type: string
+    type: object
+  domain.InvalidEventResult:
+    properties:
+      error:
+        type: string
+      event_id:
+        type: string
+    type: object
+  domain.LearningResult:
+    enum:
+    - rollout
+    - rollback
+    - no_effect
+    type: string
+    x-enum-varnames:
+    - LearningResultRollout
+    - LearningResultRollback
+    - LearningResultNoEffect
+  domain.Metric:
+    properties:
+      aggregation_type:
+        type: string
+      description:
+        type: string
+      display_name:
+        type: string
+      event_type:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      property_key:
+        type: string
+    type: object
+  domain.MetricResult:
+    properties:
+      key:
+        type: string
+      value:
+        type: number
+    type: object
+  domain.ReportPeriod:
+    properties:
+      from:
+        type: string
+      to:
+        type: string
+    type: object
+  domain.Review:
+    properties:
+      comment:
+        type: string
+      created_at:
+        type: string
+      decision:
+        $ref: '#/definitions/domain.ReviewDecision'
+      experiment_id:
+        type: string
+      id:
+        type: string
+      reviewer_id:
+        type: string
+    type: object
+  domain.ReviewDecision:
+    enum:
+    - approved
+    - rejected
+    - changes_requested
+    type: string
+    x-enum-varnames:
+    - ReviewApproved
+    - ReviewRejected
+    - ReviewChangesRequested
+  domain.Role:
+    enum:
+    - admin
+    - experimenter
+    - approver
+    - viewer
+    type: string
+    x-enum-varnames:
+    - RoleAdmin
+    - RoleExperimenter
+    - RoleApprover
+    - RoleViewer
+  domain.TargetingRule:
+    properties:
+      attribute:
+        type: string
+      conditions:
+        items:
+          $ref: '#/definitions/domain.TargetingRule'
+        type: array
+      op:
+        type: string
+      operator:
+        type: string
+      value: {}
+    type: object
+  domain.User:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: string
+      role:
+        $ref: '#/definitions/domain.Role'
+      updated_at:
+        type: string
+      username:
+        type: string
+    type: object
+  domain.ValueType:
+    enum:
+    - string
+    - number
+    - boolean
+    type: string
+    x-enum-varnames:
+    - ValueTypeString
+    - ValueTypeNumber
+    - ValueTypeBoolean
+  domain.Variant:
+    properties:
+      created_at:
+        type: string
+      experiment_id:
+        type: string
+      id:
+        type: string
+      is_control:
+        type: boolean
+      name:
+        type: string
+      value: {}
+      weight:
+        type: number
+    type: object
+  domain.VariantReport:
+    properties:
+      is_control:
+        type: boolean
+      metrics:
+        items:
+          $ref: '#/definitions/domain.MetricResult'
+        type: array
+      subject_count:
+        type: integer
+      variant_id:
+        type: string
+      variant_name:
+        type: string
+    type: object
+  dto.AddGuardrailRequest:
+    properties:
+      action:
+        $ref: '#/definitions/domain.GuardrailAction'
+      metric_key:
+        type: string
+      threshold:
+        type: number
+      window_minutes:
+        type: integer
+    required:
+    - action
+    - metric_key
+    - threshold
+    - window_minutes
+    type: object
+  dto.CompleteRequest:
+    properties:
+      comment:
+        type: string
+      conclusion_type:
+        $ref: '#/definitions/domain.ConclusionType'
+      winner_variant_id:
+        type: string
+    required:
+    - comment
+    - conclusion_type
+    type: object
+  dto.CreateApproverGroupRequest:
+    properties:
+      approver_ids:
+        items:
+          type: string
+        type: array
+      experimenter_id:
+        type: string
+      min_approvals:
+        type: integer
+    required:
+    - approver_ids
+    - experimenter_id
+    - min_approvals
+    type: object
+  dto.CreateEventTypeRequest:
+    properties:
+      description:
+        type: string
+      display_name:
+        type: string
+      field_validations:
+        additionalProperties:
+          $ref: '#/definitions/domain.FieldValidation'
+        type: object
+      is_exposure:
+        type: boolean
+      name:
+        type: string
+      required_fields:
+        items:
+          type: string
+        type: array
+      requires_exposure:
+        type: boolean
+    required:
+    - name
+    type: object
+  dto.CreateExperimentRequest:
+    properties:
+      audience_percentage:
+        type: number
+      description:
+        type: string
+      flag_key:
+        type: string
+      hypothesis:
+        type: string
+      name:
+        type: string
+      owner_id:
+        type: string
+      status:
+        $ref: '#/definitions/domain.ExperimentStatus'
+      targeting_rules:
+        $ref: '#/definitions/domain.TargetingRule'
+      variants:
+        items:
+          $ref: '#/definitions/domain.Variant'
+        type: array
+    required:
+    - audience_percentage
+    - flag_key
+    - name
+    - owner_id
+    - variants
+    type: object
+  dto.CreateFlagRequest:
+    properties:
+      default_value: {}
+      description:
+        type: string
+      key:
+        type: string
+      value_type:
+        $ref: '#/definitions/domain.ValueType'
+    required:
+    - default_value
+    - key
+    - value_type
+    type: object
+  dto.CreateLearningRequest:
+    properties:
+      experiment_id:
+        type: string
+      guardrails_used:
+        items:
+          type: string
+        type: array
+      hypothesis:
+        type: string
+      notes:
+        type: string
+      primary_metric:
+        type: string
+      report_link:
+        type: string
+      result:
+        $ref: '#/definitions/domain.LearningResult'
+      result_comment:
+        type: string
+      tags:
+        items:
+          type: string
+        type: array
+      targeting_summary:
+        type: string
+      ticket_link:
+        type: string
+      winner_variant:
+        type: string
+    required:
+    - experiment_id
+    - hypothesis
+    - notes
+    - primary_metric
+    - result
+    - result_comment
+    type: object
+  dto.CreateMetricRequest:
+    properties:
+      aggregation_type:
+        type: string
+      description:
+        type: string
+      display_name:
+        type: string
+      event_type:
+        type: string
+      name:
+        type: string
+      property_key:
+        type: string
+    required:
+    - aggregation_type
+    - name
+    type: object
+  dto.CreateUserRequest:
+    properties:
+      role:
+        $ref: '#/definitions/domain.Role'
+      username:
+        type: string
+    required:
+    - role
+    - username
+    type: object
+  dto.DecideRequest:
+    properties:
+      attributes:
+        additionalProperties: true
+        type: object
+      flag_keys:
+        items:
+          type: string
+        type: array
+      subject_id:
+        type: string
+    required:
+    - flag_keys
+    - subject_id
+    type: object
+  dto.DecideResponse:
+    properties:
+      decisions:
+        items:
+          $ref: '#/definitions/usecase.Decision'
+        type: array
+    type: object
+  dto.ReviewRequest:
+    properties:
+      comment:
+        type: string
+      decision:
+        $ref: '#/definitions/domain.ReviewDecision'
+    required:
+    - decision
+    type: object
+  dto.UpdateApproverGroupRequest:
+    properties:
+      approver_ids:
+        items:
+          type: string
+        type: array
+      min_approvals:
+        type: integer
+    required:
+    - approver_ids
+    - min_approvals
+    type: object
+  dto.UpdateDefaultRequest:
+    properties:
+      default_value: {}
+    required:
+    - default_value
+    type: object
+  dto.UpdateExperimentRequest:
+    properties:
+      audience_percentage:
+        type: number
+      description:
+        type: string
+      hypothesis:
+        type: string
+      name:
+        type: string
+      targeting_rules:
+        $ref: '#/definitions/domain.TargetingRule'
+    type: object
+  dto.UpdateLearningRequest:
+    properties:
+      guardrails_used:
+        items:
+          type: string
+        type: array
+      hypothesis:
+        type: string
+      notes:
+        type: string
+      primary_metric:
+        type: string
+      report_link:
+        type: string
+      result:
+        $ref: '#/definitions/domain.LearningResult'
+      result_comment:
+        type: string
+      tags:
+        items:
+          type: string
+        type: array
+      targeting_summary:
+        type: string
+      ticket_link:
+        type: string
+      winner_variant:
+        type: string
+    required:
+    - hypothesis
+    - notes
+    - primary_metric
+    - result
+    - result_comment
+    type: object
+  dto.UpdateRoleRequest:
+    properties:
+      role:
+        $ref: '#/definitions/domain.Role'
+    required:
+    - role
+    type: object
+  usecase.Decision:
+    properties:
+      decision_id:
+        type: string
+      experiment_id:
+        type: string
+      flag_key:
+        type: string
+      reason:
+        type: string
+      value: {}
+      variant_id:
+        type: string
+    type: object
+host: localhost
+info:
+  contact: {}
+  description: REST API для управления экспериментами, распределения трафика, сбора
+    событий и автоматического контроля безопасности. Авторизация через заголовки X-User-ID
+    и X-User-Role.
+  title: Lotty — платформа A/B-тестирования
+  version: "1.0"
+paths:
+  /approver-groups:
+    post:
+      consumes:
+      - application/json
+      description: Настраивает список аппруверов и порог одобрений для experimenter.
+        Только admin
+      parameters:
+      - description: Роль вызывающего
+        in: header
+        name: X-User-Role
+        required: true
+        type: string
+      - description: Данные группы
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateApproverGroupRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/domain.ApproverGroup'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: Conflict
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Создать группу аппруверов
+      tags:
+      - Аппруверы
+  /approver-groups/{experimenter_id}:
+    get:
+      description: Возвращает группу по experimenter_id. Доступно владельцу или admin
+      parameters:
+      - description: Идентификатор experimenter
+        in: path
+        name: experimenter_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.ApproverGroup'
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Получить группу аппруверов
+      tags:
+      - Аппруверы
+    put:
+      consumes:
+      - application/json
+      description: Изменяет порог и список аппруверов. Только admin
+      parameters:
+      - description: Роль вызывающего
+        in: header
+        name: X-User-Role
+        required: true
+        type: string
+      - description: Идентификатор experimenter
+        in: path
+        name: experimenter_id
+        required: true
+        type: string
+      - description: Обновляемые поля
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateApproverGroupRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.ApproverGroup'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Обновить группу аппруверов
+      tags:
+      - Аппруверы
+  /decide:
+    post:
+      consumes:
+      - application/json
+      description: Возвращает значения фича-флагов для субъекта с учётом активных
+        экспериментов, таргетинга и лимитов участия
+      parameters:
+      - description: subject_id, attributes, flag_keys
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.DecideRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.DecideResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Принятие решения
+      tags:
+      - Решения
+  /event-types:
+    get:
+      description: Возвращает все зарегистрированные типы событий
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/domain.EventType'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Список типов событий
+      tags:
+      - Типы событий
+    post:
+      consumes:
+      - application/json
+      description: 'Регистрирует новый тип события. required_fields — список обязательных
+        полей в properties. field_validations — валидация типов: {"field": {"type":
+        "string"}}. Типы: string, number, boolean, object, array.'
+      parameters:
+      - description: Данные типа
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateEventTypeRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/domain.EventType'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Создание типа события
+      tags:
+      - Типы событий
+  /events/batch:
+    post:
+      consumes:
+      - application/json
+      description: 'Принимает массив событий. Валидация: обязательные поля (id, event_type,
+        decision_id, subject_id), тип события из каталога, required_fields и field_validations.
+        Дедупликация по event_id. Конверсии требуют наличия экспозиции (decision_id).'
+      parameters:
+      - description: Массив событий
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/domain.EventBatchRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.EventBatchResult'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Пакетная отправка событий
+      tags:
+      - События
+  /experiments:
+    get:
+      description: Возвращает все эксперименты
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/domain.Experiment'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Список экспериментов
+      tags:
+      - Эксперименты
+    post:
+      consumes:
+      - application/json
+      description: Создает новый эксперимент. Требуется роль experimenter или admin
+      parameters:
+      - description: Роль вызывающего
+        in: header
+        name: X-User-Role
+        required: true
+        type: string
+      - description: Данные эксперимента
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateExperimentRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/domain.Experiment'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Создание эксперимента
+      tags:
+      - Эксперименты
+  /experiments/{id}:
+    get:
+      description: Возвращает эксперимент с вариантами
+      parameters:
+      - description: Идентификатор эксперимента
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.Experiment'
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Получение эксперимента по ID
+      tags:
+      - Эксперименты
+    put:
+      consumes:
+      - application/json
+      description: Обновляет эксперимент. Только для статуса draft
+      parameters:
+      - description: Роль вызывающего
+        in: header
+        name: X-User-Role
+        required: true
+        type: string
+      - description: Идентификатор эксперимента
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Обновляемые поля
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateExperimentRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.Experiment'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Обновление эксперимента
+      tags:
+      - Эксперименты
+  /experiments/{id}/archive:
+    post:
+      consumes:
+      - application/json
+      description: Переводит завершённый эксперимент в архив
+      parameters:
+      - description: Идентификатор пользователя
+        in: header
+        name: X-User-ID
+        required: true
+        type: string
+      - description: Идентификатор эксперимента
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.Experiment'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Архивировать эксперимент
+      tags:
+      - Эксперименты
+  /experiments/{id}/audit:
+    get:
+      description: 'Возвращает историю действий с экспериментом: переходы статусов,
+        ревью, guardrail-события'
+      parameters:
+      - description: ID эксперимента
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/domain.AuditEntry'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Аудит-лог эксперимента
+      tags:
+      - Эксперименты
+  /experiments/{id}/complete:
+    post:
+      consumes:
+      - application/json
+      description: 'Фиксирует исход: rollout победителя, rollback или отсутствие эффекта.
+        Обязателен комментарий'
+      parameters:
+      - description: Идентификатор пользователя
+        in: header
+        name: X-User-ID
+        required: true
+        type: string
+      - description: Идентификатор эксперимента
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Итог и обоснование
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CompleteRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.Experiment'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Завершить эксперимент
+      tags:
+      - Эксперименты
+  /experiments/{id}/guardrail-triggers:
+    get:
+      description: Возвращает все срабатывания guardrails для эксперимента с метрикой,
+        порогом, фактическим значением, действием и временем
+      parameters:
+      - description: ID эксперимента
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/domain.GuardrailTrigger'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: История срабатываний guardrails
+      tags:
+      - Безопасность
+  /experiments/{id}/guardrails:
+    get:
+      description: Возвращает все правила безопасности для эксперимента
+      parameters:
+      - description: ID эксперимента
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/domain.GuardrailRule'
+            type: array
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Список guardrail-правил эксперимента
+      tags:
+      - Безопасность
+    post:
+      consumes:
+      - application/json
+      description: 'Добавляет правило безопасности. Только для эксперимента в статусе
+        draft. metric_key: error_rate, latency_avg, latency_p95. action: pause, rollback.
+        Требуется роль admin или experimenter.'
+      parameters:
+      - description: Идентификатор пользователя
+        in: header
+        name: X-User-ID
+        type: string
+      - description: 'Роль: admin, experimenter'
+        in: header
+        name: X-User-Role
+        required: true
+        type: string
+      - description: ID эксперимента
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Правило
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.AddGuardrailRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/domain.GuardrailRule'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Добавить guardrail-правило
+      tags:
+      - Безопасность
+  /experiments/{id}/pause:
+    post:
+      consumes:
+      - application/json
+      description: Временно останавливает раздачу вариантов
+      parameters:
+      - description: Идентификатор пользователя
+        in: header
+        name: X-User-ID
+        required: true
+        type: string
+      - description: Идентификатор эксперимента
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.Experiment'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Поставить эксперимент на паузу
+      tags:
+      - Эксперименты
+  /experiments/{id}/reopen:
+    post:
+      consumes:
+      - application/json
+      description: Переводит отклоненный эксперимент обратно в статус draft для доработки
+      parameters:
+      - description: Идентификатор пользователя
+        in: header
+        name: X-User-ID
+        required: true
+        type: string
+      - description: Идентификатор эксперимента
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.Experiment'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Вернуть отклоненный эксперимент в черновик
+      tags:
+      - Эксперименты
+  /experiments/{id}/report:
+    get:
+      description: 'Агрегация по вариантам за период. from, to — RFC3339. Дефолт:
+        started_at эксперимента до now'
+      parameters:
+      - description: ID эксперимента
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Начало периода (RFC3339)
+        in: query
+        name: from
+        type: string
+      - description: Конец периода (RFC3339)
+        in: query
+        name: to
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.ExperimentReport'
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Отчёт по эксперименту
+      tags:
+      - Отчёты
+  /experiments/{id}/resume:
+    post:
+      consumes:
+      - application/json
+      description: Возвращает эксперимент из паузы в статус «запущен»
+      parameters:
+      - description: Идентификатор пользователя
+        in: header
+        name: X-User-ID
+        required: true
+        type: string
+      - description: Идентификатор эксперимента
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.Experiment'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Возобновить эксперимент
+      tags:
+      - Эксперименты
+  /experiments/{id}/review:
+    post:
+      consumes:
+      - application/json
+      description: Одобрить, отклонить или запросить доработки. Доступно аппруверам
+        из группы владельца или админам
+      parameters:
+      - description: Идентификатор ревьюера
+        in: header
+        name: X-User-ID
+        required: true
+        type: string
+      - description: Идентификатор эксперимента
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Решение по ревью
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ReviewRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.Experiment'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Ревью эксперимента
+      tags:
+      - Эксперименты
+  /experiments/{id}/reviews:
+    get:
+      description: Возвращает все решения ревьюеров по эксперименту с комментариями
+      parameters:
+      - description: ID эксперимента
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/domain.Review'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: История ревью эксперимента
+      tags:
+      - Эксперименты
+  /experiments/{id}/start:
+    post:
+      consumes:
+      - application/json
+      description: Переводит одобренный эксперимент в статус «запущен». Блокируется
+        при наличии другого активного эксперимента на том же флаге
+      parameters:
+      - description: Идентификатор пользователя
+        in: header
+        name: X-User-ID
+        required: true
+        type: string
+      - description: Идентификатор эксперимента
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.Experiment'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Запустить эксперимент
+      tags:
+      - Эксперименты
+  /experiments/{id}/submit-review:
+    post:
+      consumes:
+      - application/json
+      description: Переводит эксперимент из черновика в статус «на ревью». Проверяются
+        варианты, веса и наличие контрольной группы
+      parameters:
+      - description: Идентификатор пользователя
+        in: header
+        name: X-User-ID
+        required: true
+        type: string
+      - description: Идентификатор эксперимента
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.Experiment'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Отправить эксперимент на ревью
+      tags:
+      - Эксперименты
+  /flags:
+    get:
+      description: Возвращает все feature flags
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/domain.FeatureFlag'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Список feature flags
+      tags:
+      - Фича-флаги
+    post:
+      consumes:
+      - application/json
+      description: 'Создает новый feature flag. value_type: string, number, boolean'
+      parameters:
+      - description: Данные флага
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateFlagRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/domain.FeatureFlag'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: Conflict
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Создание feature flag
+      tags:
+      - Фича-флаги
+  /flags/{key}:
+    get:
+      description: Возвращает feature flag по ключу
+      parameters:
+      - description: Ключ флага
+        in: path
+        name: key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.FeatureFlag'
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Получение feature flag по ключу
+      tags:
+      - Фича-флаги
+  /flags/{key}/default:
+    patch:
+      consumes:
+      - application/json
+      description: Обновляет default_value для feature flag. Тип должен соответствовать
+        value_type
+      parameters:
+      - description: Ключ флага
+        in: path
+        name: key
+        required: true
+        type: string
+      - description: Новое значение
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateDefaultRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Обновление значения по умолчанию
+      tags:
+      - Фича-флаги
+  /health:
+    get:
+      description: Возвращает статус ок без проверки зависимостей
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Проверка живости сервиса
+      tags:
+      - Система
+  /learnings:
+    post:
+      consumes:
+      - application/json
+      description: Сохраняет выводы завершённого эксперимента в базу знаний. Эксперимент
+        должен быть completed/archived
+      parameters:
+      - description: ID пользователя
+        in: header
+        name: X-User-ID
+        required: true
+        type: string
+      - description: Роль (admin, experimenter)
+        in: header
+        name: X-User-Role
+        required: true
+        type: string
+      - description: Данные вывода
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateLearningRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: '{\"data\": {...}}'
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: Conflict
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Создание вывода
+      tags:
+      - Выводы
+  /learnings/{id}:
+    get:
+      description: Возвращает вывод по идентификатору
+      parameters:
+      - description: ID вывода
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: '{\"data\": {...}}'
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Получение вывода по ID
+      tags:
+      - Выводы
+    put:
+      consumes:
+      - application/json
+      description: Обновляет вывод. Только создатель или admin
+      parameters:
+      - description: ID пользователя
+        in: header
+        name: X-User-ID
+        required: true
+        type: string
+      - description: Роль
+        in: header
+        name: X-User-Role
+        required: true
+        type: string
+      - description: ID вывода
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Обновляемые поля
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateLearningRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: '{\"data\": {...}}'
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Обновление вывода
+      tags:
+      - Выводы
+  /learnings/by-experiment/{experiment_id}:
+    get:
+      description: Возвращает вывод для указанного эксперимента
+      parameters:
+      - description: ID эксперимента
+        in: path
+        name: experiment_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: '{\"data\": {...}}'
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Получение вывода по эксперименту
+      tags:
+      - Выводы
+  /learnings/search:
+    get:
+      description: 'Полнотекстовый поиск и фильтры: q, flag_key, result, tag, metric,
+        date_from, date_to'
+      parameters:
+      - description: Поисковый запрос (FTS)
+        in: query
+        name: q
+        type: string
+      - description: Фильтр по флагу
+        in: query
+        name: flag_key
+        type: string
+      - description: Фильтр по результату (rollout, rollback, no_effect)
+        in: query
+        name: result
+        type: string
+      - description: Фильтр по тегу
+        in: query
+        name: tag
+        type: string
+      - description: Фильтр по primary_metric
+        in: query
+        name: metric
+        type: string
+      - description: Начало периода (RFC3339)
+        in: query
+        name: date_from
+        type: string
+      - description: Конец периода (RFC3339)
+        in: query
+        name: date_to
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: '{\"data\": [...]}'
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Поиск выводов
+      tags:
+      - Выводы
+  /learnings/similar/{experiment_id}:
+    get:
+      description: Находит похожие завершённые эксперименты по флагу, тегам, метрике
+        и результату
+      parameters:
+      - description: ID эксперимента
+        in: path
+        name: experiment_id
+        required: true
+        type: string
+      - description: Макс. количество (по умолчанию 5)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: '{\"data\": [...]}'
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Похожие выводы
+      tags:
+      - Выводы
+  /metrics:
+    post:
+      consumes:
+      - application/json
+      description: 'Добавляет новую метрику в каталог. aggregation_type: count, rate,
+        avg, p95'
+      parameters:
+      - description: Данные метрики
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateMetricRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/domain.Metric'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Создание метрики
+      tags:
+      - Метрики
+  /metrics/catalog:
+    get:
+      description: Возвращает список метрик с формулами вычисления для отчётов
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/domain.Metric'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Каталог метрик
+      tags:
+      - Отчёты
+  /ready:
+    get:
+      description: Проверяет подключение к базе данных
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Проверка готовности сервиса
+      tags:
+      - Система
+  /users:
+    get:
+      description: Возвращает всех пользователей системы
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/domain.User'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Список пользователей
+      tags:
+      - Пользователи
+    post:
+      consumes:
+      - application/json
+      description: Создает нового пользователя. Требуется роль admin
+      parameters:
+      - description: Роль вызывающего
+        in: header
+        name: X-User-Role
+        required: true
+        type: string
+      - description: Данные пользователя
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateUserRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/domain.User'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: Conflict
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Создание пользователя
+      tags:
+      - Пользователи
+  /users/{id}:
+    get:
+      description: Возвращает пользователя по идентификатору
+      parameters:
+      - description: Идентификатор пользователя
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.User'
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Получение пользователя по ID
+      tags:
+      - Пользователи
+  /users/{id}/role:
+    patch:
+      consumes:
+      - application/json
+      description: Обновляет роль пользователя. Требуется роль admin
+      parameters:
+      - description: Роль вызывающего
+        in: header
+        name: X-User-Role
+        required: true
+        type: string
+      - description: Идентификатор пользователя
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Новая роль
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateRoleRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Изменение роли пользователя
+      tags:
+      - Пользователи
+swagger: "2.0"

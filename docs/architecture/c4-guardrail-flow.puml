@@ -1,0 +1,89 @@
+@startuml c4-guardrail-flow
+
+title Lotty — Guardrail Checker Flow
+
+skinparam backgroundColor #FEFEFE
+skinparam sequenceArrowThickness 2
+skinparam roundcorner 10
+skinparam sequenceParticipantBorderColor #4A90D9
+skinparam sequenceParticipantBackgroundColor #E3F2FD
+skinparam sequenceLifeLineBorderColor #90CAF9
+skinparam sequenceGroupBackgroundColor #FFF8E1
+skinparam sequenceGroupBorderColor #FFB300
+skinparam noteBorderColor #81C784
+skinparam noteBackgroundColor #E8F5E9
+
+participant "Ticker\n(30 сек)" as ticker #B3E5FC
+participant "GuardrailUseCase" as uc #C8E6C9
+participant "GuardrailRepo" as guardrail_repo #FFF9C4
+participant "EventRepo" as event_repo #FFF9C4
+participant "ExperimentRepo" as exp_repo #FFF9C4
+participant "AuditRepo" as audit_repo #FFF9C4
+database "PostgreSQL" as db #FFE0B2
+
+ticker -> uc : Check(ctx)
+activate uc
+
+uc -> guardrail_repo : ListRulesForRunningExperiments()
+guardrail_repo -> db : SELECT rules\nJOIN experiments\nWHERE status='running'\nAND guardrail_rollback=false
+db --> guardrail_repo
+guardrail_repo --> uc
+
+note right of uc : Для каждого правила\nвызывается checkRule()
+
+== checkRule(rule) ==
+
+group Вычисление метрики (computeMetric)
+    alt error_rate
+        uc -> event_repo : CountAttributed("error", since)
+        event_repo -> db : SELECT COUNT(*) FROM events\nJOIN decisions\nWHERE event_type='error'
+        db --> event_repo
+        event_repo --> uc
+
+        uc -> event_repo : CountAttributed("exposure", since)
+        event_repo -> db : SELECT COUNT(*) FROM events\nJOIN decisions JOIN event_types\nWHERE is_exposure=true
+        db --> event_repo
+        event_repo --> uc
+
+        note right of uc : error_rate = errors / exposures
+    else latency_avg / latency_p95
+        uc -> event_repo : GetAttributedLatencyValues(since)
+        event_repo -> db : SELECT (properties->>'value')::float\nFROM events JOIN decisions
+        db --> event_repo
+        event_repo --> uc
+
+        note right of uc : avg = SUM / COUNT\np95 = sorted[95% index]
+    end
+end
+
+group Проверка порога
+    alt actualValue > threshold
+
+        uc -> guardrail_repo : CreateTrigger(trigger)
+        guardrail_repo -> db : INSERT INTO guardrail_triggers
+        db --> guardrail_repo
+
+        uc -> audit_repo : Create(AuditEntry)
+        audit_repo -> db : INSERT INTO audit_log\n{entity_type: "guardrail_trigger"}
+        db --> audit_repo
+
+        alt action = "pause"
+            uc -> exp_repo : Update(status = paused)
+            exp_repo -> db : UPDATE experiments\nSET status='paused',\npaused_by_guardrail=true
+            db --> exp_repo
+            note right of uc #FFCDD2 : Эксперимент\nприостановлен
+        else action = "rollback"
+            uc -> exp_repo : SetGuardrailRollback(true)
+            exp_repo -> db : UPDATE experiments\nSET guardrail_rollback=true
+            db --> exp_repo
+            note right of uc #FFCDD2 : Всем субъектам\nвыдаётся контроль
+        end
+
+    else actualValue <= threshold
+        note right of uc #E8F5E9 : Порог не превышен,\nничего не делаем
+    end
+end
+
+deactivate uc
+
+@enduml

@@ -1,0 +1,35 @@
+@startuml c4-container
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+LAYOUT_WITH_LEGEND()
+
+title Lotty — C4 Container Diagram
+
+Person(user, "Пользователь", "Экспериментатор / аппрувер / админ")
+System_Ext(client_app, "Клиентское приложение", "Запрашивает decide, отправляет события")
+
+System_Boundary(lotty, "Lotty Platform") {
+
+    Container(api, "API Server", "Go 1.25 / Gin", "REST API: управление экспериментами, decide, события, отчёты. Swagger UI на /swagger/, /metrics для Prometheus")
+    Container(guardrail_worker, "Guardrail Checker", "Горутина", "Фоновая проверка метрик безопасности каждые 30 сек. Метрики из каталога. Pause / rollback при превышении порогов")
+    Container(migrator, "Migrator", "golang-migrate", "17 embedded-миграций, применяются автоматически при старте")
+
+    ContainerDb(postgres, "PostgreSQL 16", "Реляционная БД", "users, feature_flags, experiments, variants, metric_ids, decisions, events, guardrail_rules, audit_log, metrics")
+
+    Container(prometheus, "Prometheus", "Сбор метрик", "Скрейп /metrics каждые 15 сек")
+    Container(grafana, "Grafana", "Визуализация", "Дашборды Experiments Overview, Experiment Deep Dive")
+}
+
+Rel(user, api, "REST API", "HTTP / JSON")
+Rel(user, grafana, "Дашборды", "HTTP")
+Rel(client_app, api, "POST /decide\nPOST /events/batch", "HTTP / JSON")
+Rel(api, postgres, "Запросы", "pgx/v5 pool")
+Rel(guardrail_worker, postgres, "Чтение метрик,\nобновление статусов", "pgx/v5 pool")
+Rel(migrator, postgres, "DDL миграции", "golang-migrate")
+Rel(prometheus, api, "GET /metrics", "HTTP")
+Rel(grafana, prometheus, "Запросы метрик", "PromQL")
+Rel(grafana, postgres, "Отчёты (опционально)", "PostgreSQL")
+
+Rel(guardrail_worker, api, "Разделяют пул соединений", "in-process")
+
+@enduml

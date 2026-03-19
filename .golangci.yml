@@ -1,0 +1,81 @@
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  default: none
+  enable:
+    - errcheck
+    - govet
+    - staticcheck
+    - unused
+    - ineffassign
+    - gocritic
+    - misspell
+    - nolintlint
+    - revive
+    - bodyclose
+    - durationcheck
+    - nilerr
+    - prealloc
+    - unconvert
+    - unparam
+    - errorlint
+
+  settings:
+    gocritic:
+      enabled-tags:
+        - diagnostic
+        - style
+        - performance
+      disabled-checks:
+        - whyNoLint
+        - hugeParam
+        - paramTypeCombine
+        - unnamedResult
+        - appendCombine
+    revive:
+      rules:
+        - name: blank-imports
+          disabled: true
+        - name: context-as-argument
+        - name: dot-imports
+        - name: error-return
+        - name: error-strings
+        - name: error-naming
+        - name: exported
+          disabled: true
+        - name: increment-decrement
+        - name: var-naming
+        - name: range
+        - name: receiver-naming
+        - name: indent-error-flow
+        - name: empty-block
+        - name: superfluous-else
+        - name: unreachable-code
+    misspell:
+      locale: US
+
+  exclusions:
+    presets:
+      - comments
+      - std-error-handling
+    rules:
+      - path: _test\.go
+        linters:
+          - errcheck
+          - gocritic
+          - revive
+          - unparam
+          - prealloc
+      - path: docs/
+        linters:
+          - all
+      - path: internal/migrate/
+        linters:
+          - all
+      - path: internal/usecase/experiment_lifecycle_uc.go
+        linters:
+          - unparam
+

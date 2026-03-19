@@ -1,0 +1,55 @@
+# Binaries
+bin/
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Build output
+/build/
+/dist/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env
+.env
+.env.local
+.env.*.local
+
+# Logs and temp
+*.log
+tmp/
+temp/
+
+# Coverage
+coverage.out
+*.cover
+coverage
+coverage.html
+# Dependency dirs
+vendor/
+
+# Debug
+__debug_bin
+*.test
+
+
+
+# Личные папки для тестирования и подготовки к демонстрации
+demo-prep/
+/scripts/demo-flow.sh
+/scripts/demo-flow.ps1
+nul
+docs/demo
+
+# Сгенерированное состояние демо (скрипты demo/*.sh в сдаче)
+demo/demo_state.env

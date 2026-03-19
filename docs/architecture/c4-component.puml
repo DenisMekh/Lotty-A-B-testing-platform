@@ -1,0 +1,66 @@
+@startuml c4-component
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+title Lotty API Server — C4 Component Diagram
+
+Container_Boundary(api, "API Server") {
+
+    Component(middleware, "Middleware", "Go / Gin", "Auth, RequestID, StructuredLogger, RequireRole")
+
+    Component(user_handler, "UserHandler", "Go / Gin", "CRUD пользователей, управление ролями")
+    Component(flag_handler, "FlagHandler", "Go / Gin", "CRUD фича-флагов")
+    Component(exp_handler, "ExperimentHandler", "Go / Gin", "CRUD экспериментов, жизненный цикл")
+    Component(decide_handler, "DecideHandler", "Go / Gin", "Принятие решений для субъектов")
+    Component(event_handler, "EventHandler", "Go / Gin", "Batch-приём событий")
+    Component(guardrail_handler, "GuardrailHandler", "Go / Gin", "Управление guardrail-правилами")
+    Component(report_handler, "ReportHandler", "Go / Gin", "Отчёты и каталог метрик")
+
+    Component(user_uc, "UserUsecase", "Go", "Бизнес-логика пользователей")
+    Component(flag_uc, "FlagUsecase", "Go", "Бизнес-логика флагов")
+    Component(exp_uc, "ExperimentUsecase", "Go", "Создание, обновление, версионирование")
+    Component(lifecycle_uc, "LifecycleUseCase", "Go", "Машина состояний, review-процесс, аудит")
+    Component(decide_uc, "DecideUseCase", "Go", "FNV-32a бакетинг, идемпотентность, лимиты")
+    Component(event_uc, "EventUsecase", "Go", "Валидация, дедупликация, атрибуция")
+    Component(guardrail_uc, "GuardrailUseCase", "Go", "Вычисление метрик, проверка порогов, действия")
+    Component(report_uc, "ReportUsecase", "Go", "Агрегация по вариантам, каталог метрик")
+
+    Component(hasher, "Hasher", "Go / pkg", "FNV-32a: AssignBucket, SelectVariant")
+
+    Component(repo_interfaces, "Repository Interfaces", "Go", "UserRepo, FlagRepo, ExperimentRepo, DecisionRepo, EventRepo, GuardrailRepo, ReportRepo...")
+}
+
+ContainerDb(postgres, "PostgreSQL 16", "pgx/v5 pool")
+
+Rel(middleware, user_handler, "")
+Rel(middleware, flag_handler, "")
+Rel(middleware, exp_handler, "")
+Rel(middleware, decide_handler, "")
+Rel(middleware, event_handler, "")
+Rel(middleware, guardrail_handler, "")
+Rel(middleware, report_handler, "")
+
+Rel(user_handler, user_uc, "")
+Rel(flag_handler, flag_uc, "")
+Rel(exp_handler, exp_uc, "")
+Rel(exp_handler, lifecycle_uc, "")
+Rel(decide_handler, decide_uc, "")
+Rel(event_handler, event_uc, "")
+Rel(guardrail_handler, guardrail_uc, "")
+Rel(report_handler, report_uc, "")
+
+Rel(decide_uc, hasher, "AssignBucket / SelectVariant")
+
+Rel(user_uc, repo_interfaces, "")
+Rel(flag_uc, repo_interfaces, "")
+Rel(exp_uc, repo_interfaces, "")
+Rel(lifecycle_uc, repo_interfaces, "")
+Rel(decide_uc, repo_interfaces, "")
+Rel(event_uc, repo_interfaces, "")
+Rel(guardrail_uc, repo_interfaces, "")
+Rel(report_uc, repo_interfaces, "")
+
+Rel(repo_interfaces, postgres, "SQL queries")
+
+@enduml

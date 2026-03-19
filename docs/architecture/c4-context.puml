@@ -1,0 +1,24 @@
+@startuml c4-context
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+LAYOUT_WITH_LEGEND()
+
+title Lotty — C4 Context Diagram
+
+Person(experimenter, "Экспериментатор", "Создаёт и запускает A/B-эксперименты, анализирует результаты")
+Person(approver, "Аппрувер", "Проверяет и одобряет эксперименты перед запуском")
+Person(admin, "Администратор", "Управляет пользователями, ролями и конфигурацией")
+
+System_Ext(client_app, "Клиентское приложение", "Frontend / мобильное приложение, запрашивает decide и отправляет события")
+
+System(lotty, "Lotty", "Платформа A/B-тестирования: управление экспериментами, распределение трафика, сбор событий, guardrails, отчёты")
+
+System_Ext(postgres, "PostgreSQL 16", "Хранение данных: пользователи, эксперименты, решения, события, аудит")
+
+Rel(experimenter, lotty, "Создаёт эксперименты, смотрит отчёты", "HTTPS / REST API")
+Rel(approver, lotty, "Одобряет / отклоняет эксперименты", "HTTPS / REST API")
+Rel(admin, lotty, "Управляет пользователями и флагами", "HTTPS / REST API")
+Rel(client_app, lotty, "POST /decide, POST /events/batch", "HTTPS / REST API")
+Rel(lotty, postgres, "Читает / пишет данные", "TCP / pgx pool")
+
+@enduml

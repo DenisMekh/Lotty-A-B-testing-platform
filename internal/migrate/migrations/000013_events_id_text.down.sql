@@ -1,0 +1,1 @@
+ALTER TABLE events ALTER COLUMN id TYPE UUID USING id::uuid;

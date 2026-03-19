@@ -1,0 +1,91 @@
+@startuml c4-decide-flow
+
+title Lotty — Decide Flow
+
+skinparam backgroundColor #FEFEFE
+skinparam sequenceArrowThickness 2
+skinparam roundcorner 10
+skinparam sequenceParticipantBorderColor #4A90D9
+skinparam sequenceParticipantBackgroundColor #E3F2FD
+skinparam sequenceLifeLineBorderColor #90CAF9
+skinparam sequenceGroupBackgroundColor #FFF8E1
+skinparam sequenceGroupBorderColor #FFB300
+skinparam noteBorderColor #81C784
+skinparam noteBackgroundColor #E8F5E9
+
+participant "Client App" as client #B3E5FC
+participant "DecideHandler" as handler #BBDEFB
+participant "DecideUseCase" as uc #C8E6C9
+participant "FlagRepo" as flag_repo #FFF9C4
+participant "ExperimentRepo" as exp_repo #FFF9C4
+participant "DecisionRepo" as decision_repo #FFF9C4
+participant "Hasher\n(FNV-32a)" as hasher #F3E5F5
+database "PostgreSQL" as db #FFE0B2
+
+client -> handler : POST /api/v1/decide\n{subject_id, flag_keys, attributes}
+activate handler
+
+handler -> uc : Decide(ctx, subjectID, attrs, flagKeys)
+activate uc
+
+== Загрузка данных ==
+
+uc -> flag_repo : GetByKeys(flagKeys)
+flag_repo -> db : SELECT * FROM feature_flags\nWHERE key = ANY($1)
+db --> flag_repo
+flag_repo --> uc
+
+uc -> exp_repo : GetRunningByFlagKeys(flagKeys)
+exp_repo -> db : SELECT * FROM experiments\nWHERE status='running'\nAND flag_key = ANY($1)
+db --> exp_repo
+exp_repo --> uc
+
+== Для каждого flag_key ==
+
+group Идемпотентность
+    uc -> decision_repo : GetBySubjectAndFlag(subjectID, flagKey, configVersion)
+    decision_repo -> db : SELECT FROM decisions
+    db --> decision_repo
+    decision_repo --> uc
+    note right of uc : Если решение уже есть,\nвозвращаем его сразу
+end
+
+group Ограничения участия
+    uc -> decision_repo : CountActiveBySubject(subjectID)
+    decision_repo -> db : SELECT COUNT(*)\nJOIN experiments (running/paused)
+    db --> decision_repo
+    decision_repo --> uc
+    note right of uc : MaxActiveExperiments проверка
+
+    uc -> decision_repo : GetLastParticipation(subjectID)
+    decision_repo -> db : SELECT ... ORDER BY created_at DESC LIMIT 1
+    db --> decision_repo
+    decision_repo --> uc
+    note right of uc : CooldownHours проверка
+end
+
+group Бакетинг
+    uc -> hasher : AssignBucket(experimentID, subjectID)
+    hasher --> uc : bucket (0-9999)
+
+    uc -> hasher : SelectVariant(bucket, variants, audience%)
+    hasher --> uc : variant или nil
+    note right of hasher : FNV-32a hash\nДетерминированный\nрезультат
+end
+
+group GuardrailRollback
+    note over uc : Если GuardrailRollback = true,\nвсем выдаётся контрольный вариант
+end
+
+uc -> decision_repo : Save(DecisionRecord)
+decision_repo -> db : INSERT INTO decisions\nRETURNING id
+db --> decision_repo
+decision_repo --> uc
+
+uc --> handler : Decision{flag_key, value, decision_id, reason}
+deactivate uc
+
+handler --> client : HTTP 200\n[{flag_key, value, decision_id, reason}]
+deactivate handler
+
+@enduml
